@@ -11,10 +11,10 @@ import { useLanguage } from '@/context/LanguageProvider';
 
 export default function HeroDemo() {
   const [currentCase, setCurrentCase] = useState(demoCases[0]);
-  const [demoScore, setDemoScore] = useState(0);
+  const [demoScore, setDemoScore] = useState(demoCases[0].score);
   const [isDemoAnalyzing, setIsDemoAnalyzing] = useState(false);
   const [analyzingStep, setAnalyzingStep] = useState('');
-  const [displayedSuggestion, setDisplayedSuggestion] = useState('');
+  const [displayedSuggestion, setDisplayedSuggestion] = useState(demoCases[0].suggestion);
   const { t } = useLanguage();
 
   const scoreIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -76,10 +76,7 @@ export default function HeroDemo() {
     }, 2400));
   };
 
-  useEffect(() => {
-    runDemoAnalysis(0);
-    return cleanupTimeouts;
-  }, []);
+  useEffect(() => cleanupTimeouts, []);
 
   const getThemeClasses = (theme: string) => {
     switch (theme) {

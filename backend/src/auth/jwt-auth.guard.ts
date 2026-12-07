@@ -18,9 +18,7 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       // 2. Dùng máy quét thẻ để kiểm tra tính hợp lệ
-      const payload = await this.jwtService.verifyAsync(token, {
-        secret: process.env.JWT_SECRET || 'BiMatCuaCopilot123!@#', 
-      });
+      const payload = await this.jwtService.verifyAsync(token);
       
       // 3. Thẻ thật -> Cho phép đi tiếp và gắn ID vào request
       request.user = payload; 

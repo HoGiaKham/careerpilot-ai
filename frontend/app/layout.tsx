@@ -3,7 +3,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import Navbar from "../components/Navbar";
-import DevelopmentNotice from "../components/DevelopmentNotice";
 import { ThemeProvider } from "../components/ThemeProvider";
 import { LanguageProvider } from "../context/LanguageProvider";
 
@@ -37,7 +36,6 @@ export default function RootLayout({
         <LanguageProvider>
           <ThemeProvider>
             <Navbar />
-            <DevelopmentNotice />
             <Toaster position="top-center" reverseOrder={false} />
             <div className="flex-1">
               {children}
