@@ -22,6 +22,27 @@ export default function ProfilePage() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [account, setAccount] = useState<{ hasPassword: boolean; provider: string | null } | null>(null);
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    fetch(`${apiUrl}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        setAccount(data);
+        setMemberSince(new Date(data.createdAt).toLocaleDateString('vi-VN'));
+      })
+      .catch(() => {});
+  }, []);
+
+  const providerName =
+    account?.provider === 'google.com' ? 'Google'
+    : account?.provider === 'facebook.com' ? 'Facebook'
+    : 'Google/Facebook';
+
   const [autoScroll, setAutoScroll] = useState(true);
   const [saveHistory, setSaveHistory] = useState(true);
   const [saveCv, setSaveCv] = useState(true);
@@ -71,8 +92,6 @@ export default function ProfilePage() {
       setUserEmail(''); 
     }
 
-    setMemberSince('05/08/2026');
-    
     const savedAutoScroll = localStorage.getItem('pref_auto_scroll') !== 'false';
     const savedHistory = localStorage.getItem('pref_save_history') !== 'false';
     const savedCvPref = localStorage.getItem('pref_save_cv') !== 'false';
@@ -88,7 +107,7 @@ export default function ProfilePage() {
     }
   }, [profileT.guestUser]);
 
-  const handleUpdatePassword = (e: React.FormEvent) => {
+  const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword || !newPassword || !confirmPassword) {
       toast.error(profileT.pwdErrorEmpty);
@@ -104,13 +123,30 @@ export default function ProfilePage() {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const res = await fetch(`${apiUrl}/auth/password`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.message);
+        return;
+      }
       toast.success(profileT.pwdSuccess);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    }, 800);
+    } catch {
+      toast.error(t.auth.errorServer);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDeleteAccount = async () => {
@@ -226,6 +262,11 @@ export default function ProfilePage() {
 
             <div className="bg-white dark:bg-zinc-900 p-8 rounded-2xl shadow-sm border border-slate-100 dark:border-zinc-800 transition-colors">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">{profileT.changePasswordTitle}</h3>
+              {account?.hasPassword === false ? (
+                <p className="text-sm text-slate-500 dark:text-zinc-400">
+                  {profileT.socialAccountNotice.replace('{provider}', providerName)}
+                </p>
+              ) : (
               <form onSubmit={handleUpdatePassword} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">{profileT.currentPassword}</label>
@@ -248,7 +289,7 @@ export default function ProfilePage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">{profileT.confirmPassword}</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">{profileT.confirmPassword}</label>
                   <input 
                     type="password" 
                     placeholder="••••••••"
@@ -265,6 +306,7 @@ export default function ProfilePage() {
                   {loading ? profileT.updatingBtn : profileT.updatePasswordBtn}
                 </button>
               </form>
+            )}
             </div>
 
             <div className="bg-white dark:bg-zinc-900 p-8 rounded-2xl shadow-sm border border-rose-100 dark:border-rose-950 transition-colors">

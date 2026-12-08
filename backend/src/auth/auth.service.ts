@@ -19,6 +19,31 @@ export class AuthService {
     }
   }
 
+    // ================= THÔNG TIN TÀI KHOẢN =================
+  async getAccount(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('Tài khoản không tồn tại!');
+    return { email: user.email, hasPassword: !!user.password, createdAt: user.createdAt };
+  }
+
+  // ================= ĐỔI MẬT KHẨU =================
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('Tài khoản không tồn tại!');
+    if (!user.password) {
+      throw new BadRequestException('Tài khoản Google/Facebook không có mật khẩu để đổi!');
+    }
+
+    const isMatching = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatching) throw new BadRequestException('Mật khẩu hiện tại không đúng!');
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { password: await bcrypt.hash(newPassword, 10) },
+    });
+    return { message: 'Đổi mật khẩu thành công!' };
+  }
+
   // ================= ĐĂNG KÝ =================
   async register(email: string, password: string) {
     // Lưu ý: user tìm theo email có thể trả về user tạo từ Social chưa có password
@@ -134,7 +159,12 @@ export class AuthService {
       // Ưu tiên hiển thị tên thật -> Nếu không có thì lấy phần đầu của email -> Nếu không có nữa mới lấy UID
       const displayIdentifier = user.name || (user.email ? user.email.split('@')[0] : user.firebaseUid || user.id);
       
-      const payload = { sub: user.id, email: user.email, name: displayIdentifier };
+      const payload = {
+        sub: user.id,
+        email: user.email,
+        name: displayIdentifier,
+        provider: decodedToken.firebase?.sign_in_provider,
+      };
       
       const accessToken = await this.jwtService.signAsync(payload, {
         secret: process.env.JWT_SECRET,

@@ -2,15 +2,15 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import AuthModal from './AuthModal';
 import { toast } from 'react-hot-toast';
 import { ChevronDown, Globe2 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageProvider';
+import { signOut } from 'firebase/auth';
+import { auth } from '../src/lib/firebase';
 
 export default function Navbar() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const router = useRouter();
   const [userName, setUserName] = useState<string>('');
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -65,12 +65,10 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     localStorage.removeItem('token');
-    checkLoginState();
-    setIsDropdownOpen(false);
-    toast.success(t.navbar.logoutSuccess);
-    router.push('/dashboard');
+    await signOut(auth).catch(() => {}); // đăng xuất luôn phiên Google/Facebook
+    window.location.replace('/dashboard');
   };
 
   return (

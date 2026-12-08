@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import Navbar from "../components/Navbar";
+import AuthGuard from "../components/AuthGuard";
 import { ThemeProvider } from "../components/ThemeProvider";
 import { LanguageProvider } from "../context/LanguageProvider";
 
@@ -38,7 +39,7 @@ export default function RootLayout({
             <Navbar />
             <Toaster position="top-center" reverseOrder={false} />
             <div className="flex-1">
-              {children}
+              <AuthGuard>{children}</AuthGuard>
             </div>
           </ThemeProvider>
         </LanguageProvider>

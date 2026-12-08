@@ -192,6 +192,7 @@ dashboard: {
     pwdErrorMismatch: 'New passwords do not match!',
     pwdErrorLength: 'New password must be at least 6 characters!',
     pwdSuccess: 'Password updated successfully!',
+    socialAccountNotice: 'You signed in with {provider}, so there is no password to change here.',
     deleteConfirm: 'WARNING: This will permanently delete your account and all system data. Are you sure you want to continue?',
     deleteSuccess: 'Account deleted successfully.',
     deleteError: 'Could not complete account deletion request.',

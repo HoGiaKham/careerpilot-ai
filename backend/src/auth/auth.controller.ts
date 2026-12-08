@@ -1,5 +1,6 @@
-import { Controller, Post, Body, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Patch, Post, Body, Req, UseGuards, BadRequestException } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { JwtAuthGuard } from './jwt-auth.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -30,5 +31,25 @@ export class AuthController {
       throw new BadRequestException('Vui lòng cung cấp token từ Firebase!');
     }
     return this.authService.socialLogin(body.token, body.name);
+  }
+
+    @Get('me')
+  @UseGuards(JwtAuthGuard)
+  async me(@Req() req: any) {
+    const account = await this.authService.getAccount(req.user.sub);
+    return { ...account, provider: req.user.provider ?? null };
+  }
+
+  @Patch('password')
+  @UseGuards(JwtAuthGuard)
+  async changePassword(@Req() req: any, @Body() body: any) {
+    const { currentPassword, newPassword } = body;
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword) {
+      throw new BadRequestException('Vui lòng nhập đầy đủ thông tin mật khẩu!');
+    }
+    if (newPassword.length < 6) {
+      throw new BadRequestException('Mật khẩu mới phải có ít nhất 6 ký tự!');
+    }
+    return this.authService.changePassword(req.user.sub, currentPassword, newPassword);
   }
 }
