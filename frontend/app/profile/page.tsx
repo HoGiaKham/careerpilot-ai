@@ -12,6 +12,7 @@ export default function ProfilePage() {
   const [userEmail, setUserEmail] = useState('...');
   const [memberSince, setMemberSince] = useState('—');
   const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const { theme, setTheme } = useTheme();
   
@@ -150,25 +151,44 @@ export default function ProfilePage() {
   };
 
   const handleDeleteAccount = async () => {
-    if (confirm(profileT.deleteConfirm)) {
-      try {
-        const token = localStorage.getItem('token');
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-        
-        if (token) {
-          await fetch(`${apiUrl}/auth/user`, {
-            method: 'DELETE',
-            headers: { 'Authorization': `Bearer ${token}` }
-          }).catch(() => {});
-        }
+    if (deleting) return;
 
-        localStorage.removeItem('token');
-        localStorage.removeItem('userEmail');
-        toast.success(profileT.deleteSuccess);
-        window.location.href = '/dashboard';
-      } catch (error) {
-        toast.error(profileT.deleteError);
+    const token = localStorage.getItem('token');
+    if (!token) {
+      toast.error(profileT.deleteNeedLogin);
+      return;
+    }
+
+    if (!confirm(profileT.deleteConfirm)) return;
+
+    setDeleting(true);
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const res = await fetch(`${apiUrl}/auth/user`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) {
+        // Backend (NestJS) trả { message } dạng string hoặc mảng; không parse được thì dùng thông báo chung
+        const data = await res.json().catch(() => null);
+        const serverMessage = Array.isArray(data?.message) ? data.message.join(', ') : data?.message;
+        toast.error(typeof serverMessage === 'string' && serverMessage ? serverMessage : profileT.deleteError);
+        return;
       }
+
+      // Chỉ khi server xác nhận đã xóa thì mới dọn phiên đăng nhập ở client
+      localStorage.removeItem('token');
+      localStorage.removeItem('userEmail');
+      toast.success(profileT.deleteSuccess);
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 1200);
+    } catch {
+      // fetch ném lỗi khi không kết nối được backend (mất mạng, server tắt, CORS...)
+      toast.error(t.auth.errorServer);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -314,9 +334,10 @@ export default function ProfilePage() {
               <p className="text-slate-500 dark:text-zinc-400 text-sm mb-4">{profileT.deleteWarning}</p>
               <button 
                 onClick={handleDeleteAccount}
-                className="px-5 py-2.5 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 font-bold text-sm rounded-xl border border-rose-200 dark:border-rose-900 transition-colors cursor-pointer"
+                disabled={deleting}
+                className="px-5 py-2.5 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 font-bold text-sm rounded-xl border border-rose-200 dark:border-rose-900 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {profileT.deleteBtn}
+                {deleting ? profileT.deletingBtn : profileT.deleteBtn}
               </button>
             </div>
 

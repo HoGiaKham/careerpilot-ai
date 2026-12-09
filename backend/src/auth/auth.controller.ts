@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Post, Body, Req, UseGuards, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Patch, Post, Delete, Body, Req, UseGuards, BadRequestException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
@@ -51,5 +51,11 @@ export class AuthController {
       throw new BadRequestException('Mật khẩu mới phải có ít nhất 6 ký tự!');
     }
     return this.authService.changePassword(req.user.sub, currentPassword, newPassword);
+  }
+
+  @Delete('user')
+  @UseGuards(JwtAuthGuard)
+  async deleteAccount(@Req() req: any) {
+    return this.authService.deleteAccount(req.user.sub);
   }
 }

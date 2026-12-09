@@ -194,6 +194,8 @@ const vi = {
     deleteConfirm: 'CẢNH BÁO: Hành động này sẽ xóa vĩnh viễn tài khoản và toàn bộ dữ liệu trên hệ thống. Bạn có chắc chắn muốn tiếp tục?',
     deleteSuccess: 'Đã xóa tài khoản thành công.',
     deleteError: 'Không thể hoàn tất yêu cầu xóa tài khoản.',
+    deleteNeedLogin: 'Bạn cần đăng nhập để xóa tài khoản.',
+    deletingBtn: 'Đang xóa...',
     prefSuccess: 'Đã lưu cấu hình tùy chọn thành công!',
     guestUser: 'Khách vãng lai (Chưa đăng nhập)'
   }

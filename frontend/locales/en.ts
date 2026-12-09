@@ -196,6 +196,8 @@ dashboard: {
     deleteConfirm: 'WARNING: This will permanently delete your account and all system data. Are you sure you want to continue?',
     deleteSuccess: 'Account deleted successfully.',
     deleteError: 'Could not complete account deletion request.',
+    deleteNeedLogin: 'You need to sign in to delete your account.',
+    deletingBtn: 'Deleting...',
     prefSuccess: 'Preferences saved successfully!',
     guestUser: 'Guest User (Not logged in)'
   }

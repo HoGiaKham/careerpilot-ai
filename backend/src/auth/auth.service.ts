@@ -1,5 +1,7 @@
-import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
+import {  Injectable, BadRequestException, UnauthorizedException, InternalServerErrorException, Logger,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 
@@ -8,9 +10,12 @@ import { getAuth } from 'firebase-admin/auth';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private prisma: PrismaService,
-    private jwtService: JwtService
+    private jwtService: JwtService,
+    private cloudinaryService: CloudinaryService,
   ) {
     if (!getApps().length) {
       initializeApp({
@@ -44,6 +49,53 @@ export class AuthService {
     return { message: 'Đổi mật khẩu thành công!' };
   }
 
+    // ================= XÓA TÀI KHOẢN =================
+  // Xóa vĩnh viễn User trong DB. Resume, JobDescription, AnalysisResult bị xóa theo
+  // nhờ onDelete: Cascade (đã có ở FK). Sau đó dọn file Cloudinary và user Firebase.
+  async deleteAccount(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('Tài khoản không tồn tại hoặc đã bị xóa!');
+
+    // Lấy danh sách file CV TRƯỚC khi xóa DB, vì sau đó sẽ không còn biết URL nữa
+    const resumes = await this.prisma.resume.findMany({
+      where: { userId, fileUrl: { not: null } },
+      select: { fileUrl: true },
+    });
+    const fileUrls: string[] = [
+      ...new Set<string>(resumes.map((r: { fileUrl: string | null }) => r.fileUrl as string)),
+    ];
+
+    // DB là nguồn sự thật: xóa trước, nếu lỗi thì dừng và báo lỗi, chưa đụng tới Cloudinary/Firebase
+    try {
+      await this.prisma.user.delete({ where: { id: userId } });
+    } catch (error) {
+      this.logger.error(`Xóa user ${userId} thất bại`, error instanceof Error ? error.stack : String(error));
+      throw new InternalServerErrorException('Không thể xóa tài khoản do lỗi cơ sở dữ liệu. Vui lòng thử lại sau!');
+    }
+
+    // Dọn dẹp phần còn lại theo kiểu best-effort: DB đã xóa xong nên không làm hỏng request
+    const cleanup = await Promise.allSettled(
+      fileUrls.map((url) => this.cloudinaryService.deleteFile(url)),
+    );
+    cleanup.forEach((result, i) => {
+      if (result.status === 'rejected') {
+        this.logger.warn(`Không xóa được file Cloudinary ${fileUrls[i]}: ${String(result.reason)}`);
+      }
+    });
+
+    if (user.firebaseUid) {
+      try {
+        await getAuth().deleteUser(user.firebaseUid);
+      } catch (error) {
+        this.logger.warn(
+          `Không xóa được user Firebase ${user.firebaseUid}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+
+    return { success: true, message: 'Đã xóa tài khoản và toàn bộ dữ liệu!' };
+  }
+  
   // ================= ĐĂNG KÝ =================
   async register(email: string, password: string) {
     // Lưu ý: user tìm theo email có thể trả về user tạo từ Social chưa có password
